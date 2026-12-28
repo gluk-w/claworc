@@ -8,7 +8,8 @@ HERMES_IMAGE := claworc/hermes
 NANOCLAW_IMAGE := claworc/nanoclaw
 STABLE_IMAGE := glukw/claworc-stable
 STABLE_MIRROR_IMAGE := claworc/openclaw-stable
-STABLE_VERSION_URL := https://isitstable.com/api/v1/openclaw/latest-stable
+STABLE_VERSION_URL := https://registry.npmjs.org/-/package/openclaw/dist-tags
+STABLE_DIST_TAG := extended-stable
 BROWSER_BASE_IMAGE := claworc/base-browser
 BROWSER_CHROMIUM_IMAGE := claworc/chromium-browser
 BROWSER_CHROME_IMAGE := claworc/chrome-browser
@@ -109,11 +110,11 @@ agent-push:
 	exit $$rc
 
 # Nightly stable agent image: same Dockerfile as claworc/openclaw, but pins
-# OpenClaw to the version blessed by isitstable.com. Resolved at build time so
-# the image content only changes when the upstream verdict changes.
+# OpenClaw to the version of its npm extended-stable dist-tag. Resolved at build
+# time so the image content only changes when upstream moves the tag.
 agent-stable:
-	@echo "Resolving stable OpenClaw version from $(STABLE_VERSION_URL)..."
-	$(eval OPENCLAW_VERSION := $(shell curl -fsSL $(STABLE_VERSION_URL) | python3 -c 'import sys,json; print(json.load(sys.stdin)["version"])'))
+	@echo "Resolving OpenClaw $(STABLE_DIST_TAG) version from $(STABLE_VERSION_URL)..."
+	$(eval OPENCLAW_VERSION := $(shell curl -fsSL $(STABLE_VERSION_URL) | python3 -c 'import sys,json; print(json.load(sys.stdin)["$(STABLE_DIST_TAG)"])'))
 	@test -n "$(OPENCLAW_VERSION)" || (echo "Failed to resolve stable OpenClaw version" && exit 1)
 	@echo "Building $(STABLE_IMAGE) with openclaw@$(OPENCLAW_VERSION)..."
 	docker buildx build --platform $(PLATFORMS) $(CACHE_ARGS) \
@@ -127,8 +128,8 @@ agent-stable:
 # CI variant: build single-arch first and run the OpenClaw test suite against
 # the pinned image, only push multi-arch if tests pass.
 agent-stable-ci:
-	@echo "Resolving stable OpenClaw version from $(STABLE_VERSION_URL)..."
-	$(eval OPENCLAW_VERSION := $(shell curl -fsSL $(STABLE_VERSION_URL) | python3 -c 'import sys,json; print(json.load(sys.stdin)["version"])'))
+	@echo "Resolving OpenClaw $(STABLE_DIST_TAG) version from $(STABLE_VERSION_URL)..."
+	$(eval OPENCLAW_VERSION := $(shell curl -fsSL $(STABLE_VERSION_URL) | python3 -c 'import sys,json; print(json.load(sys.stdin)["$(STABLE_DIST_TAG)"])'))
 	@test -n "$(OPENCLAW_VERSION)" || (echo "Failed to resolve stable OpenClaw version" && exit 1)
 	@echo "Building+loading $(STABLE_IMAGE):test (openclaw@$(OPENCLAW_VERSION))..."
 	docker buildx build --platform linux/$(NATIVE_ARCH) $(CACHE_ARGS) \
